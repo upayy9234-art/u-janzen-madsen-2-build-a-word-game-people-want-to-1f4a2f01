@@ -42,22 +42,94 @@ export const START_WORDS = [
   "VELVET"
 ];
 
-function buildDictionary() {
-  const words = new Set();
-  for (const letter of Object.keys(WORDS_BY_LETTER)) {
-    for (const word of WORDS_BY_LETTER[letter].split(" ")) {
-      if (word.length >= 3) words.add(word.toUpperCase());
+function buildWordIndex() {
+  const byFirstLetter = new Map();
+  const allWords = new Set();
+
+  for (const rawLetter of Object.keys(WORDS_BY_LETTER)) {
+    const firstLetter = rawLetter.toUpperCase();
+    const bucket = [];
+    const seenInBucket = new Set();
+
+    for (const rawWord of WORDS_BY_LETTER[rawLetter].split(" ")) {
+      const word = rawWord.trim().toUpperCase();
+      if (word.length < 3 || seenInBucket.has(word)) continue;
+      seenInBucket.add(word);
+      bucket.push(word);
+      allWords.add(word);
     }
+
+    bucket.sort();
+    byFirstLetter.set(firstLetter, bucket);
   }
-  return words;
+
+  return { byFirstLetter, allWords };
 }
 
-export const DICTIONARY = buildDictionary();
+const WORD_INDEX = buildWordIndex();
+
+export const DICTIONARY = WORD_INDEX.allWords;
+export const WORDS_BY_FIRST_LETTER = WORD_INDEX.byFirstLetter;
 
 export function wordsStartingWith(letter, usedWords) {
+  const bucket = WORDS_BY_FIRST_LETTER.get(letter) || [];
+  const found = [];
+  for (const word of bucket) {
+    if (!usedWords.has(word)) found.push(word);
+  }
+  return found;
+}
+
+export function unusedWords(usedWords) {
   const found = [];
   for (const word of DICTIONARY) {
-    if (word.startsWith(letter) && !usedWords.has(word)) found.push(word);
+    if (!usedWords.has(word)) found.push(word);
   }
   return found.sort();
+}
+
+export function countWordsStartingWith(letter, usedWords) {
+  const bucket = WORDS_BY_FIRST_LETTER.get(letter) || [];
+  let total = 0;
+  for (const word of bucket) {
+    if (!usedWords.has(word)) total += 1;
+  }
+  return total;
+}
+
+export function nextLetterOutlook(word, usedWords) {
+  if (!word) {
+    return { letter: "", options: 0, label: "no next letter yet" };
+  }
+  const nextUsed = new Set(usedWords);
+  nextUsed.add(word);
+  const letter = word[word.length - 1];
+  const options = countWordsStartingWith(letter, nextUsed);
+  let label = "a narrow landing";
+  if (options >= 40) label = "a wide landing";
+  else if (options >= 15) label = "a kind landing";
+  else if (options >= 5) label = "a workable landing";
+  else if (options > 0) label = "a tight landing";
+  else label = "a wild spark landing";
+  return { letter, options, label };
+}
+
+export function landingBonusFor(word, usedWords) {
+  const outlook = nextLetterOutlook(word, usedWords);
+  if (outlook.options >= 40) return 3;
+  if (outlook.options >= 15) return 2;
+  if (outlook.options >= 5) return 1;
+  return 0;
+}
+
+export function dictionaryStats() {
+  const byLetter = {};
+  for (const letter of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
+    byLetter[letter] = (WORDS_BY_FIRST_LETTER.get(letter) || []).length;
+  }
+  return {
+    totalWords: DICTIONARY.size,
+    byLetter,
+    startWords: START_WORDS.slice()
+  };
 }

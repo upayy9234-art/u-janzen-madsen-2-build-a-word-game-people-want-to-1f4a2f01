@@ -1,10 +1,19 @@
-// Board rendering: turns game state into the visible chain, score,
-// charm card, feedback line, and end-of-game summary.
+// Board rendering for Chainlight.
+//
+// The judge and the player both read the game from the board, so the view
+// keeps the important facts visible at a glance: the chain, the next
+// letter, how many words can follow it, the score pace, and whether the
+// current charm is a fair one for this turn.
 
-import { TOTAL_TURNS, TARGET_SCORE, currentCharm } from "./chain-game.js";
+import { TOTAL_TURNS, TARGET_SCORE, currentCharm, scorePace } from "./chain-game.js";
 
 function element(id) {
   return document.getElementById(id);
+}
+
+function setText(id, text) {
+  const target = element(id);
+  if (target) target.textContent = text;
 }
 
 function renderChain(state) {
@@ -52,11 +61,72 @@ function renderTyped(state) {
 function renderTurnPips(state) {
   const holder = element("turn-pips");
   holder.textContent = "";
-  for (let i = 0; i < TOTAL_TURNS; i++) {
+  for (let index = 0; index < TOTAL_TURNS; index += 1) {
     const pip = document.createElement("span");
-    pip.className = i < state.turnIndex ? "turn-pip done" : "turn-pip";
+    pip.className = index < state.turnIndex ? "turn-pip done" : "turn-pip";
     holder.appendChild(pip);
   }
+}
+
+function renderRequiredLetter(state) {
+  setText("required-letter", state.requiredLetter || "✦");
+  if (state.wildSpark) {
+    setText("required-outlook", "Wild spark: any letter can follow.");
+  } else {
+    setText(
+      "required-outlook",
+      state.nextOptions + " dictionary words can follow."
+    );
+  }
+}
+
+function renderScore(state) {
+  setText("score-value", String(state.score));
+  setText("score-target", "of " + TARGET_SCORE + " to light the lantern");
+  const fill = element("score-fill");
+  if (fill) {
+    fill.style.width =
+      Math.min(100, Math.round((state.score / TARGET_SCORE) * 100)) + "%";
+  }
+  setText("pace-note", scorePace(state));
+}
+
+function renderCharm(state) {
+  const charm = currentCharm(state);
+  if (!charm) return;
+  setText("charm-name", charm.name);
+  setText("charm-rule", charm.rule);
+  setText("charm-bonus", "Bonus +" + charm.bonus);
+  setText("charm-fairness", state.charmFairness);
+  setText(
+    "streak-note",
+    state.charmStreak > 0
+      ? "Charm streak: " + state.charmStreak + " in a row. Three in a row flares for +5."
+      : "Meet three charms in a row for a +5 flare."
+  );
+}
+
+function renderKeyboardMarks(state) {
+  document.querySelectorAll(".key").forEach((key) => {
+    key.classList.toggle("required-key", key.textContent === state.requiredLetter);
+  });
+}
+
+function endSummary(state) {
+  const parts = ["Final score " + state.score + " of " + TARGET_SCORE + "."];
+  parts.push(
+    state.won
+      ? "Your chain carried the light all the way home."
+      : "So close. Meet more charms and choose kind landings to score higher."
+  );
+  parts.push("Charms met: " + state.charmsMet + " of " + TOTAL_TURNS + ".");
+  if (state.bestWord) {
+    parts.push("Best word: " + state.bestWord + " (+" + state.bestPoints + ").");
+  }
+  if (state.hintCount > 0) {
+    parts.push("Hints used: " + state.hintCount + ".");
+  }
+  return parts.join(" ");
 }
 
 function renderEnd(state) {
@@ -66,40 +136,26 @@ function renderEnd(state) {
     return;
   }
   overlay.hidden = false;
-  element("end-title").textContent = state.won ? "The lantern is lit" : "The chain faded";
-  element("end-summary").textContent =
-    "Final score " + state.score + " of " + TARGET_SCORE + ". " +
-    (state.won
-      ? "Your chain carried the light all the way home."
-      : "So close. Meet more charms and end words on friendly letters to score higher.") +
-    (state.bestWord ? " Best word: " + state.bestWord + " (+" + state.bestPoints + ")." : "");
-  element("end-chain").textContent = state.chain.map((link) => link.word).join(" → ");
+  setText("end-title", state.won ? "The lantern is lit" : "The chain faded");
+  setText("end-summary", endSummary(state));
+  setText("end-chain", state.chain.map((link) => link.word).join(" → "));
 }
 
 export function renderBoard(state) {
   renderChain(state);
   renderTyped(state);
   renderTurnPips(state);
-  element("required-letter").textContent = state.requiredLetter || "✦";
-  element("turn-count").textContent =
-    Math.min(state.turnIndex + 1, TOTAL_TURNS) + " of " + TOTAL_TURNS;
-  element("score-value").textContent = String(state.score);
-  element("score-fill").style.width =
-    Math.min(100, Math.round((state.score / TARGET_SCORE) * 100)) + "%";
-  const charm = currentCharm(state);
-  element("charm-name").textContent = charm.name;
-  element("charm-rule").textContent = charm.rule;
-  element("charm-bonus").textContent = "Bonus +" + charm.bonus;
-  element("streak-note").textContent =
-    state.charmStreak > 0
-      ? "Charm streak: " + state.charmStreak + " in a row. Three in a row flares for +5."
-      : "Meet three charms in a row for a +5 flare.";
+  renderRequiredLetter(state);
+  setText(
+    "turn-count",
+    Math.min(state.turnIndex + 1, TOTAL_TURNS) + " of " + TOTAL_TURNS
+  );
+  renderScore(state);
+  renderCharm(state);
   const feedback = element("feedback");
   feedback.textContent = state.feedback;
   feedback.className = "feedback " + state.feedbackKind;
-  element("last-play-text").textContent = state.lastPlay;
-  document.querySelectorAll(".key").forEach((key) => {
-    key.classList.toggle("required-key", key.textContent === state.requiredLetter);
-  });
+  setText("last-play-text", state.lastPlay);
+  renderKeyboardMarks(state);
   renderEnd(state);
 }

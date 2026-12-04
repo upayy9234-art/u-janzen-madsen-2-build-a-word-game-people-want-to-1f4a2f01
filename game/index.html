@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chainlight — a word chain with a new charm every turn</title>
+<title>Chainlight — a word chain with a fair charm every turn</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="masthead">
   <h1>Chainlight</h1>
-  <p class="tagline">A last-letter word chain where a new charm bends the rules every turn.</p>
+  <p class="tagline">A last-letter word chain where a fair charm bends the rules every turn.</p>
 </header>
 
 <main class="layout">
@@ -19,20 +19,25 @@
     <p>Each word you play must start with the last letter of the word before it.
        EMBER ends in R, so your word starts with R. Words must be in the
        Chainlight dictionary and cannot repeat.</p>
-    <h3>The twist: charms</h3>
+    <h3>The twist: fair charms</h3>
     <p>Every turn deals a charm card, a small extra rule such as
-       “contains a double letter” or “no letter E”. Meet the charm for bonus
-       points. Meet three charms in a row and the chain flares for +5.</p>
+       “contains a double letter” or “no letter E”. A charm is dealt only
+       when real words for this turn can meet it. Meet three charms in a
+       row and the chain flares for +5.</p>
+    <h3>Kind landings</h3>
+    <p>The letter your word ends on decides the next turn. End on a letter
+       with many follow-up words for a kind-landing bonus, and watch the
+       follow-up count before you commit.</p>
     <h3>Winning</h3>
-    <p>You have 10 turns. Score 150 points to light the lantern. Longer words
-       and rare letters (J, Q, X, Z) score more, and the letter your word ends
-       on decides what you must play next, so choose endings wisely.</p>
+    <p>You have 10 turns. Score 225 points to light the lantern. Longer
+       words and rare letters (J, Q, X, Z) score more, but charms and kind
+       landings are where a close chain is won.</p>
     <h3>Controls</h3>
     <ul>
-      <li>Type letters, then press Enter to play the word.</li>
+      <li>Type any letters A–Z, then press Enter to play the word.</li>
       <li>Backspace erases a letter. Escape clears the word.</li>
       <li>Or click the letter keys and the Play word button.</li>
-      <li>Hint (H) suggests a word for 4 points. New game (N) restarts.</li>
+      <li>Hint button or ? costs 3. New game button or F2 restarts.</li>
     </ul>
   </aside>
 
@@ -46,6 +51,7 @@
       <div class="next-letter">
         <span class="next-label">Next word starts with</span>
         <span id="required-letter" class="required-letter">R</span>
+        <span id="required-outlook" class="required-outlook">Dictionary words can follow.</span>
       </div>
       <div class="turn-box">
         <span class="next-label">Turn</span>
@@ -62,7 +68,7 @@
     <div class="button-row">
       <button id="play-button" type="button">Play word</button>
       <button id="clear-button" type="button">Clear</button>
-      <button id="hint-button" type="button">Hint −4</button>
+      <button id="hint-button" type="button">Hint −3</button>
       <button id="new-button" type="button">New game</button>
     </div>
   </section>
@@ -71,8 +77,9 @@
     <div class="score-box">
       <span class="next-label">Score</span>
       <span id="score-value" class="score-value">0</span>
-      <span class="score-target">of 150 to light the lantern</span>
+      <span id="score-target" class="score-target">of 225 to light the lantern</span>
       <div class="score-track"><div id="score-fill" class="score-fill"></div></div>
+      <p id="pace-note" class="pace-note">Score 225 in 10 turns.</p>
     </div>
 
     <div class="charm-card">
@@ -80,6 +87,7 @@
       <h3 id="charm-name">Double Trouble</h3>
       <p id="charm-rule">Word contains a double letter.</p>
       <p id="charm-bonus" class="charm-bonus">Bonus +8</p>
+      <p id="charm-fairness" class="charm-fairness">Fair charm: words can meet it.</p>
       <p id="streak-note" class="streak-note"></p>
     </div>
 

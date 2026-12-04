@@ -20,6 +20,13 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1000
 };
 
+if (!existsSync(join(repoRoot, "game", "index.html"))) {
+  throw new Error("main.ts: game/index.html is missing");
+}
+if (!existsSync(join(repoRoot, "screenshots"))) {
+  throw new Error("main.ts: screenshots/ is missing");
+}
+
 mkdirSync(outputDir, { recursive: true });
 cpSync(join(repoRoot, "game"), join(outputDir, "game"), { recursive: true });
 mkdirSync(join(outputDir, "screenshots"), { recursive: true });

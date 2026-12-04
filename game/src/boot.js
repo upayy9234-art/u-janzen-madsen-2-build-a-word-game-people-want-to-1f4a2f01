@@ -1,8 +1,11 @@
-// Chainlight boot: starts a game, wires the controls, and can stage
-// real mid-game and end-game states for the maker's screenshots.
+// Chainlight boot.
+//
+// Normal play starts from the seed in the page address, or from a small
+// time-based seed when no seed is named. Screenshot staging uses the same
+// legal-word evaluation as the hint button, so the pictures show real
+// mid-game states rather than hand-built board text.
 
-import { createGame, submitWord, scoreBreakdown } from "./chain-game.js";
-import { wordsStartingWith, DICTIONARY } from "./word-bank.js";
+import { bestHintWord, createGame, submitWord } from "./chain-game.js";
 import { renderBoard } from "./board-view.js";
 import { wireControls } from "./input-controls.js";
 
@@ -13,46 +16,37 @@ function seedFromUrl() {
   return Number.isFinite(parsed) ? parsed : Math.floor(Date.now() / 1000) % 997;
 }
 
-function pickStrongWord(state) {
-  const pool = state.requiredLetter
-    ? wordsStartingWith(state.requiredLetter, state.usedWords)
-    : [...DICTIONARY].filter((word) => !state.usedWords.has(word));
-  let best = null;
-  let bestValue = -1;
-  for (const word of pool) {
-    const parts = scoreBreakdown(state, word);
-    const friendlyEnd = "AEIOU".includes(word[word.length - 1]) ? 2 : 0;
-    const longWordDrag = Math.max(0, word.length - 7) * 5;
-    const value = parts.total * 3 + friendlyEnd + word.length - longWordDrag;
-    if (value > bestValue) {
-      bestValue = value;
-      best = word;
-    }
-  }
-  return best;
-}
-
-function stageScreenshot(state) {
+function stagedMoveCount() {
   const params = new URLSearchParams(window.location.search);
   const shot = params.get("shot");
   const moves = { howto: 0, play: 2, bonus: 4, end: 10 }[shot];
-  if (moves === undefined) return;
-  for (let i = 0; i < moves && !state.finished; i++) {
-    const word = pickStrongWord(state);
+  return moves === undefined ? null : moves;
+}
+
+function stageScreenshot(state) {
+  const moves = stagedMoveCount();
+  if (moves === null) return;
+  for (let index = 0; index < moves && !state.finished; index += 1) {
+    const word = bestHintWord(state);
     if (!word) break;
     submitWord(state, word);
   }
+  const params = new URLSearchParams(window.location.search);
+  const shot = params.get("shot");
   if (shot === "play" || shot === "bonus") {
-    const next = pickStrongWord(state);
+    const next = bestHintWord(state);
     if (next) state.typed = next.slice(0, 3);
   }
 }
 
-const state = createGame(seedFromUrl());
+const baseSeed = seedFromUrl();
+const state = createGame(baseSeed);
+let restartCount = 0;
 stageScreenshot(state);
 
 function restart() {
-  const fresh = createGame(seedFromUrl() + Math.floor(Math.random() * 500) + 1);
+  restartCount += 1;
+  const fresh = createGame(baseSeed + restartCount * 37);
   Object.assign(state, fresh);
   renderBoard(state);
 }

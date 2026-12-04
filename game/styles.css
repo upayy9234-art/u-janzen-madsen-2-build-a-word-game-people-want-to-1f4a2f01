@@ -6,7 +6,7 @@
 
 body {
   margin: 0;
-  padding: 12px 22px 18px;
+  padding: 8px 22px 14px;
   background: #0c2b33;
   color: #f4ecd8;
   font-family: Georgia, "Times New Roman", serif;
@@ -14,12 +14,12 @@ body {
 
 .masthead {
   text-align: center;
-  margin-bottom: 10px;
+  margin-bottom: 7px;
 }
 
 .masthead h1 {
   margin: 0;
-  font-size: 38px;
+  font-size: 34px;
   letter-spacing: 6px;
   color: #ffd98a;
 }
@@ -54,15 +54,15 @@ body {
 }
 
 .panel h3 {
-  margin: 12px 0 4px;
-  font-size: 16px;
+  margin: 9px 0 3px;
+  font-size: 15.5px;
   color: #9fd8c9;
 }
 
 .panel p,
 .panel li {
-  font-size: 13.5px;
-  line-height: 1.38;
+  font-size: 12.8px;
+  line-height: 1.3;
 }
 
 .howto ul {
@@ -367,4 +367,57 @@ body {
 .end-chain {
   letter-spacing: 1px;
   color: #bfe3d8;
+}
+
+.required-outlook {
+  display: block;
+  margin-top: 6px;
+  max-width: 190px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: #bfe3d8;
+}
+
+.pace-note {
+  margin: 7px 0 0;
+  font-size: 13.5px;
+  font-style: italic;
+  color: #bfe3d8;
+}
+
+.charm-fairness {
+  display: inline-block;
+  margin-top: 7px;
+  padding: 3px 8px;
+  border: 1px solid #b35c00;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: bold;
+  color: #7a3c00;
+  background: #ffe9b8;
+}
+
+.key:focus-visible,
+.button-row button:focus-visible,
+.end-card button:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.key:active {
+  transform: translateY(1px);
+}
+
+.feedback {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 980px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .required-outlook {
+    max-width: none;
+  }
 }

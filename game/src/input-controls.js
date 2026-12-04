@@ -1,10 +1,55 @@
-// Player input: physical keyboard, clickable letter keys, and the
-// Play, Clear, Hint, and New game buttons.
+// Player input for Chainlight.
+//
+// Keyboard rule that matters: every A-Z key types its letter. Hint and
+// restart live on buttons plus non-letter keys, so words beginning with H
+// or N can be typed from an empty box just like any other word.
 
 import { submitWord, hintWord } from "./chain-game.js";
 import { renderBoard } from "./board-view.js";
 
 const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+export const MAX_TYPED_LENGTH = 12;
+
+export function appendLetter(state, letter) {
+  if (state.finished) return false;
+  if (!/^[A-Z]$/.test(letter)) return false;
+  if (state.typed.length >= MAX_TYPED_LENGTH) return false;
+  state.typed += letter;
+  return true;
+}
+
+export function handleKeyPress(state, event, actions) {
+  const key = event.key || "";
+  if (event.metaKey || event.ctrlKey || event.altKey) {
+    return { handled: false, action: "ignored" };
+  }
+
+  if (key === "Enter") {
+    actions.submit();
+    return { handled: true, action: "submit" };
+  }
+  if (key === "Backspace") {
+    state.typed = state.typed.slice(0, -1);
+    return { handled: true, action: "erase", preventDefault: true };
+  }
+  if (key === "Escape") {
+    state.typed = "";
+    return { handled: true, action: "clear" };
+  }
+  if (key === "?" || key === "F1") {
+    actions.hint();
+    return { handled: true, action: "hint", preventDefault: key === "F1" };
+  }
+  if (key === "F2") {
+    actions.restart();
+    return { handled: true, action: "restart", preventDefault: true };
+  }
+  if (/^[a-zA-Z]$/.test(key)) {
+    const typed = appendLetter(state, key.toUpperCase());
+    return { handled: typed, action: typed ? "letter" : "ignored" };
+  }
+  return { handled: false, action: "ignored" };
+}
 
 function buildKeyboard(state, refresh) {
   const holder = document.getElementById("keyboard");
@@ -17,10 +62,9 @@ function buildKeyboard(state, refresh) {
       key.type = "button";
       key.className = "key";
       key.textContent = letter;
+      key.setAttribute("aria-label", "Type letter " + letter);
       key.addEventListener("click", () => {
-        if (state.finished) return;
-        if (state.typed.length < 12) state.typed += letter;
-        refresh();
+        if (appendLetter(state, letter)) refresh();
       });
       rowElement.appendChild(key);
     }
@@ -28,48 +72,42 @@ function buildKeyboard(state, refresh) {
   }
 }
 
+function onClick(id, handler) {
+  const element = document.getElementById(id);
+  if (element) element.addEventListener("click", handler);
+}
+
 export function wireControls(state, restart) {
   const refresh = () => renderBoard(state);
-  buildKeyboard(state, refresh);
+  const actions = {
+    submit() {
+      submitWord(state, state.typed);
+      refresh();
+    },
+    hint() {
+      hintWord(state);
+      refresh();
+    },
+    restart() {
+      restart();
+    }
+  };
 
-  document.getElementById("play-button").addEventListener("click", () => {
-    submitWord(state, state.typed);
-    refresh();
-  });
-  document.getElementById("clear-button").addEventListener("click", () => {
+  buildKeyboard(state, refresh);
+  onClick("play-button", actions.submit);
+  onClick("clear-button", () => {
     state.typed = "";
     refresh();
   });
-  document.getElementById("hint-button").addEventListener("click", () => {
-    hintWord(state);
-    refresh();
-  });
-  document.getElementById("new-button").addEventListener("click", () => restart());
-  document.getElementById("again-button").addEventListener("click", () => restart());
+  onClick("hint-button", actions.hint);
+  onClick("new-button", actions.restart);
+  onClick("again-button", actions.restart);
 
   document.addEventListener("keydown", (event) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    const key = event.key;
-    if (key === "Enter") {
-      submitWord(state, state.typed);
-    } else if (key === "Backspace") {
-      state.typed = state.typed.slice(0, -1);
-      event.preventDefault();
-    } else if (key === "Escape") {
-      state.typed = "";
-    } else if (/^[a-zA-Z]$/.test(key)) {
-      const letter = key.toUpperCase();
-      if (letter === "H" && state.typed.length === 0) {
-        hintWord(state);
-      } else if (letter === "N" && state.typed.length === 0) {
-        restart();
-        return;
-      } else if (!state.finished && state.typed.length < 12) {
-        state.typed += letter;
-      }
-    } else {
-      return;
+    const result = handleKeyPress(state, event, actions);
+    if (result.preventDefault) event.preventDefault();
+    if (result.action === "letter" || result.action === "erase" || result.action === "clear") {
+      refresh();
     }
-    refresh();
   });
 }
